@@ -6,8 +6,8 @@
 You are migrating a codebase from `vcr-test` 1.x to 2.x. Work through the tasks in order. Each
 task states what changed, how to find affected code, what to do, and how to confirm it worked.
 
-2.x exists because `vcr-test` upgraded `@mswjs/interceptors` from 0.23 to 0.42. In 0.23 a replayed
-response was handed straight back to the caller. In 0.42 it is serialised over a socket that
+2.x exists because `vcr-test` upgraded `@mswjs/interceptors` from 0.23 to 0.45. In 0.23 a replayed
+response was handed straight back to the caller. From 0.42 on it is serialised over a socket that
 Node's real HTTP stack parses. Headers that used to be decorative are now obeyed, and requests now
 carry the headers that actually go on the wire. Most of what follows falls out of that one change.
 
@@ -43,9 +43,11 @@ do not need to declare it.
 - If the consuming project pins `@mswjs/interceptors` in its own `package.json` **only** because
   `vcr-test` needed it, remove that pin — a stale pin to 0.23 will break 2.x.
 - If the project uses `@mswjs/interceptors` directly for its own reasons, leave it, but make sure
-  the resolved version is 0.42.x so both sides share one instance.
-- Verify: `npm ls @mswjs/interceptors` shows a single 0.42.x entry, and `node -v` reports 22 or
-  newer.
+  it resolves to the same version `vcr-test` depends on (`npm view vcr-test dependencies`), so both
+  sides share one instance. **Do not pin it to an older version.** 0.42.x, for one, never completes
+  a real `fetch` on Node 26: the request is intercepted and then hangs, with no error.
+- Verify: `npm ls @mswjs/interceptors` shows a single entry matching the version `vcr-test`
+  depends on, and `node -v` reports 22 or newer.
 
 ## Task 2 — One recording now serves exactly one replay
 
@@ -104,13 +106,22 @@ Measured for a native `fetch` GET, same request, both versions:
 - **Cassettes of `http.ClientRequest` / axios-default traffic generally still match.** 1.x already
   recorded those headers, and the one addition (`connection`) is stripped by 2.x as a hop-by-hop
   header. Verified against real 1.x cassettes.
+- **Cassettes of `fetch` traffic recorded on a different Node major may not match either.** The
+  headers `fetch` sends are chosen by the Node runtime, not by `vcr-test`: Node 22 and 24 send
+  `accept-encoding: br, gzip, deflate`, Node 26 sends `br, gzip, deflate, zstd`. This is not a 1.x
+  problem — a cassette recorded by 2.x on Node 24 fails the same way on Node 26. Check whether
+  developers and CI run the same Node major.
 
 **Detect:** a rejected request whose cause is `Match no found for <METHOD> <URL>` on the *first*
-call of a test (as opposed to Task 2, which bites on a later call).
+call of a test (as opposed to Task 2, which bites on a later call). Compare the unmatched request's
+headers (on the error's `unmatchedHttpRequest`) with the cassette's: if `accept-encoding` is the
+only difference, it is the Node-version case above.
 
 **Fix, in order of preference:**
 
-1. **Re-record the cassette.** Correct and durable. Requires Task 0 to have said yes.
+1. **Re-record the cassette.** Correct and durable. Requires "Before you start" to have said yes.
+   For the Node-version case, record on the Node major CI runs, or the cassette will break there
+   instead.
 2. **Ignore the transport headers** when re-recording is impossible:
 
    ```ts
@@ -125,9 +136,11 @@ call of a test (as opposed to Task 2, which bites on a later call).
    vcr.matcher = matcher;
    ```
 
-   Add only the headers you need. Never reach for `matcher.compareHeaders = false` to make this go
-   away — that disables header matching entirely and will hide genuine mismatches, including
-   requests going to the wrong endpoint with the right URL.
+   Add only the headers you need. If developers and CI run different Node majors,
+   `accept-encoding` is the one to add even after re-recording. Never reach for
+   `matcher.compareHeaders = false` to make this go away — that disables header matching entirely
+   and will hide genuine mismatches, including requests going to the wrong endpoint with the right
+   URL.
 
 You no longer need `ignoreHeaders.add('connection')` or any other hop-by-hop header
 (`keep-alive`, `transfer-encoding`, `proxy-connection`, `te`, `trailer`, `upgrade`,
@@ -253,7 +266,8 @@ cassette. Do not suppress them.
 
 Run all of these before reporting the migration complete.
 
-1. `node -v` → 22 or newer; `npm ls @mswjs/interceptors` → one entry, 0.42.x.
+1. `node -v` → 22 or newer; `npm ls @mswjs/interceptors` → one entry, the version `vcr-test`
+   depends on.
 2. Full test suite passes.
 3. **Run the suite twice in a row** without re-recording. A suite that passes once and fails or
    hangs the second time means cassettes are being mutated between runs.
@@ -296,6 +310,10 @@ Report these if you hit them; do not attempt to work around them silently.
   escape the interceptor and hit the real network — even in `RecordMode.none`. This originates in
   `@mswjs/interceptors`, not `vcr-test`. If you see an unexpected real network call, check whether
   something warms that origin during test setup.
+- **A test that hangs on a real network call may be running an older interceptors.** If the suite
+  stalls with no error on a test that records or passes a request through, run
+  `npm ls @mswjs/interceptors`. An entry older than the one `vcr-test` depends on is the likely
+  cause: 0.42.x on Node 26 intercepts a real `fetch` and never completes it.
 
 ## Change reference
 

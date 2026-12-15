@@ -3,7 +3,7 @@
     method: GET
     headers:
       accept: application/json
-      accept-encoding: br, gzip, deflate
+      accept-encoding: br, gzip, deflate, zstd
       accept-language: "*"
       content-type: application/json
       host: httpbin.org
@@ -17,10 +17,11 @@
     headers:
       access-control-allow-credentials: "true"
       access-control-allow-origin: "*"
+      access-control-expose-headers: Retry-After, RateLimit, RateLimit-Policy, WWW-Authenticate
       content-encoding: gzip
-      content-length: "278"
+      content-length: "246"
       content-type: application/json
-      date: Wed, 16 Sep 2026 17:36:37 GMT
-      server: gunicorn/19.9.0
-    body: H4sIAKXTqmoC/3WQS0/DMBCE7/kVlo8oTp1HG0DiEKHykOACReLq2BvHqPVajitBq/53nFTNAYnjznw7Y+8xIYTqg3EOFL0lwe8hJaPWg1Dgh6gd4xiFRkpwIc5UOLc1UgSDdvE1oKXTxoywtZWojNUj2/qUjPEpUdBtRYC/8Iuwei80jPDVbN6jDWAD2/y4yfm38gmH6U19CK41NkOvZ+8dJHuAIHv2imqKkRh/dLE/BvCs0bFmavg2OCzyrOAZn5FP1uwOlm28kMCexwPRN8Rwl7OVEEKVYsnqG961dcnrVVfza64KKFVR5UBjwul8yh2EHqflx/XmnE3RG23sqOW8ypZZURVZXuU0OSW/bXfaUZMBAAA=
+      date: Thu, 10 Dec 2026 20:03:48 GMT
+      x-content-type-options: nosniff
+    body: H4sIAAAAAAAA/3yQwU7rMBBF9/mKkZdPiZtEeZvuKlRgASvKB7j24BiFGcueSNCq/46cKBJiwXLm3GP7+loBKJN8Vnu43uoyjWgcpmVRAQCog7UYRe1BmRinYI0Ept17ZlL1z0RzJMsukC/Rc6rBX0KsweHbZARruGRxv4wnQ342Hovxb2N3TIIkzekr4l+3PnJeXjWKxHMgzclv6AVtc49ix+aZ3XKI5ZQ3+poxNQePtJb6DJx3ne5b3aoKYP2FD5SRXeEPx9MiKk7BByqrrh30f90Pve6GboVzmgpZh1I8YrElzVjdqu8AAAD//ykcBBZnAQAA
     bodyEncoding: base64
