@@ -11,6 +11,32 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 const CASSETTES_DIR = join(__dirname, '__cassettes__');
 
 describe('cassette', () => {
+  // The "records new calls" tests always delete their cassette and hit the network, so they run
+  // against this local echo server rather than httpbin.org, which rate limits body-echo requests.
+  let echoServer: Server;
+  let echoOrigin: string;
+
+  beforeAll(async () => {
+    echoServer = createServer((req, res) => {
+      const chunks: Buffer[] = [];
+      req.on('data', (chunk) => chunks.push(chunk));
+      req.on('end', () => {
+        const body = JSON.stringify({ data: Buffer.concat(chunks).toString('utf8') });
+        res.writeHead(200, {
+          'content-type': 'application/json',
+          'content-length': String(Buffer.byteLength(body)),
+        });
+        res.end(body);
+      });
+    });
+    await new Promise<void>((resolve) => echoServer.listen(0, resolve));
+    echoOrigin = `http://localhost:${(echoServer.address() as any).port}`;
+  });
+
+  afterAll(async () => {
+    await new Promise((resolve) => echoServer.close(resolve));
+  });
+
   describe('ClientRequest', () => {
     it('records multiple HTTP calls', async () => {
       var vcr = new VCR(new FileStorage(CASSETTES_DIR));
@@ -80,7 +106,7 @@ describe('cassette', () => {
       var vcr = new VCR(new FileStorage(CASSETTES_DIR));
       vcr.mode = RecordMode.once;
       await vcr.useCassette('client_request_new_calls', async () => {
-        const { data: body } = await axios.post('https://httpbin.org/post', JSON.stringify({name: 'alex'}), {
+        const { data: body } = await axios.post(`${echoOrigin}/post`, JSON.stringify({name: 'alex'}), {
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
@@ -92,7 +118,7 @@ describe('cassette', () => {
 
       vcr.mode = RecordMode.update;
       await vcr.useCassette('client_request_new_calls', async () => {
-        const { data: body} = await axios.post('https://httpbin.org/post', JSON.stringify({name: 'alex-update'}), {
+        const { data: body} = await axios.post(`${echoOrigin}/post`, JSON.stringify({name: 'alex-update'}), {
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
@@ -180,7 +206,7 @@ describe('cassette', () => {
       var vcr = new VCR(new FileStorage(CASSETTES_DIR));
       vcr.mode = RecordMode.once;
       await vcr.useCassette('fetch_new_calls', async () => {
-        const body: any = await fetch('https://httpbin.org/post', {
+        const body: any = await fetch(`${echoOrigin}/post`, {
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
@@ -194,7 +220,7 @@ describe('cassette', () => {
 
       vcr.mode = RecordMode.update;
       await vcr.useCassette('fetch_new_calls', async () => {
-        const body: any = await fetch('https://httpbin.org/post', {
+        const body: any = await fetch(`${echoOrigin}/post`, {
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
@@ -286,7 +312,7 @@ describe('cassette', () => {
     }, 5000000);
 
     it('records new calls', async () => {
-      const cassette = join(CASSETTES_DIR, 'fetch_new_calls.yaml');
+      const cassette = join(CASSETTES_DIR, 'native_fetch_new_calls.yaml');
       if (existsSync(cassette)) {
         await unlink(cassette);
       }
@@ -294,7 +320,7 @@ describe('cassette', () => {
       var vcr = new VCR(new FileStorage(CASSETTES_DIR));
       vcr.mode = RecordMode.once;
       await vcr.useCassette('native_fetch_new_calls', async () => {
-        const body: any = await fetch('https://httpbin.org/post', {
+        const body: any = await fetch(`${echoOrigin}/post`, {
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
@@ -307,8 +333,8 @@ describe('cassette', () => {
       });
 
       vcr.mode = RecordMode.update;
-      await vcr.useCassette('fetch_new_calls', async () => {
-        const body: any = await fetch('https://httpbin.org/post', {
+      await vcr.useCassette('native_fetch_new_calls', async () => {
+        const body: any = await fetch(`${echoOrigin}/post`, {
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',

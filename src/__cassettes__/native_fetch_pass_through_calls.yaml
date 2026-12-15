@@ -3,7 +3,7 @@
     method: POST
     headers:
       accept: application/json
-      accept-encoding: br, gzip, deflate
+      accept-encoding: br, gzip, deflate, zstd
       accept-language: "*"
       content-length: "15"
       content-type: application/json
@@ -18,31 +18,32 @@
     headers:
       access-control-allow-credentials: "true"
       access-control-allow-origin: "*"
-      content-length: "539"
+      access-control-expose-headers: Retry-After, RateLimit, RateLimit-Policy, WWW-Authenticate
+      content-length: "483"
       content-type: application/json
-      date: Wed, 16 Sep 2026 17:36:38 GMT
-      server: gunicorn/19.9.0
+      date: Thu, 10 Dec 2026 20:03:59 GMT
+      x-content-type-options: nosniff
     body: |
       {
-        "args": {}, 
-        "data": "{\"name\":\"alex\"}", 
-        "files": {}, 
-        "form": {}, 
+        "args": {},
         "headers": {
-          "Accept": "application/json", 
-          "Accept-Encoding": "br, gzip, deflate", 
-          "Accept-Language": "*", 
-          "Content-Length": "15", 
-          "Content-Type": "application/json", 
-          "Host": "httpbin.org", 
-          "Sec-Fetch-Mode": "cors", 
-          "User-Agent": "node", 
-          "X-Amzn-Trace-Id": "Root=1-6aaad3a6-00868e2c6c1bede9005ade85"
-        }, 
+          "Accept": "application/json",
+          "Accept-Encoding": "br, gzip, deflate, zstd",
+          "Accept-Language": "*",
+          "Content-Length": "15",
+          "Content-Type": "application/json",
+          "Host": "httpbin.org",
+          "Sec-Fetch-Mode": "cors",
+          "User-Agent": "node"
+        },
+        "method": "POST",
+        "origin": "104.5.242.141",
+        "url": "https://httpbin.org/post",
+        "data": "{\"name\":\"alex\"}",
+        "files": {},
+        "form": {},
         "json": {
           "name": "alex"
-        }, 
-        "origin": "104.5.242.141", 
-        "url": "https://httpbin.org/post"
+        }
       }
     bodyEncoding: utf8

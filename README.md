@@ -207,6 +207,15 @@ matcher.ignoreHeaders.add('content-length');
 vcr.matcher = matcher;
 ```
 
+Some request headers come from the runtime, not your code. Node's `fetch`, for example, sends
+`accept-encoding: br, gzip, deflate` on Node 22 and 24 but adds `zstd` on Node 26, so a cassette
+recorded on one won't match on the other. If your team or CI runs more than one Node version,
+ignore it:
+
+```ts
+matcher.ignoreHeaders.add('accept-encoding');
+```
+
 Alternatively, you can extend the default request matcher:
 
 ```ts

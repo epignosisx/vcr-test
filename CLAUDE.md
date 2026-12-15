@@ -30,4 +30,6 @@ The test file (`index.spec.ts`) contains all tests and uses cassettes stored in 
 - TypeScript compiled to CommonJS targeting ES2021.
 - Tests use vitest.
 - Cassettes are YAML files in `src/__cassettes__/`. When tests run in record mode, they make real HTTP calls and save responses there.
+- The "records new calls" and "binary bodies" tests delete their cassette and record on every run, so they hit local `node:http` servers, not httpbin.org. httpbin.org rate-limits body-echo requests (2/s per IP) and answers `429` past that, which breaks the assertions. Keep any test that records on every run off httpbin. When re-recording an httpbin cassette, record one test per run with a pause between runs, and check the cassette has no `429`.
+- Request headers that Node's `fetch` sends vary by Node major (Node 26 adds `zstd` to `accept-encoding`), so `fetch` cassettes match only on the Node major they were recorded on.
 - Gzipped response bodies are stored as base64 in cassettes and reconstructed as `Readable` streams during playback.
